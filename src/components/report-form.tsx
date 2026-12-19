@@ -71,6 +71,11 @@ export function ReportForm({ defaultSite }: { defaultSite?: string }) {
           actual: actual || undefined,
           reporterName: user?.displayName || name || undefined,
           reporterEmail: user?.primaryEmail || email || undefined,
+          isMember: Boolean(user),
+          userId: user?.id,
+          kingdomName: user?.displayName || undefined,
+          kingdomProv: user?.provider || undefined,
+          kingdomSub: user?.id,
           pageUrl: live.pageUrl,
           pageTitle: live.pageTitle,
           userAgent: live.userAgent,
@@ -328,11 +333,20 @@ export function ReportForm({ defaultSite }: { defaultSite?: string }) {
               )}
             </Button>
             {showIdentity && !user && (
-              <Link to="/login">
-                <Button type="button" variant="ghost">
-                  Sign in to tag as member
-                </Button>
+              <Link
+                to="/login"
+                className="inline-flex h-10 items-center justify-center rounded-[var(--radius-sm)] px-4 text-sm font-medium text-[var(--color-muted)] hover:bg-[var(--color-elevated)] hover:text-[var(--color-fg)]"
+              >
+                Sign in to tag as member
               </Link>
+            )}
+            {showIdentity && user && (
+              <p className="self-center text-sm text-[var(--color-muted)]">
+                Filing as{" "}
+                <span className="font-medium text-[var(--color-fg)]">
+                  {user.displayName}
+                </span>
+              </p>
             )}
           </div>
         </CardContent>

@@ -1,31 +1,26 @@
-import { authClient, authEnabled } from "./client";
+import { useEffect, useState } from "react";
+import {
+  KINGDOM_AUTH_EVENT,
+  consumeKingdomHandoff,
+  kingdomUserId,
+  readKingdomSession,
+  type KingdomSession,
+} from "./kingdom";
 
-/** Normalized user shape used across the app, auth on or off. */
+/** Normalized user shape used across the app. */
 export type AppUser = {
   id: string;
   displayName: string | null;
   primaryEmail: string | null;
   profileImageUrl: string | null;
+  provider: string | null;
   /** True when this is the sandbox/dev fallback (auth not configured). */
   isDevFallback: boolean;
 };
 
 /**
- * Stable fallback user, used ONLY when auth is explicitly disabled
- * (`VITE_AUTH_ENABLED=false`). By default auth is on — the sandbox live preview
- * does real sign-in via the baked preview client. Its id is
- * `"dev-user"` — the SAME id `verify.server.ts` returns server-side — so per-user
- * rows written in that mode belong to one consistent owner.
+ * `useCurrentUserState()` result: the user plus the session-loading flag.
  */
-export const DEV_USER: AppUser = {
-  id: "dev-user",
-  displayName: "Dev User",
-  primaryEmail: "dev@example.com",
-  profileImageUrl: null,
-  isDevFallback: true,
-};
-
-/** `useCurrentUserState()` result: the user plus the session-loading flag. */
 export type CurrentUserState = {
   /** The user — `null` BOTH while the session loads and when signed out. */
   user: AppUser | null;
@@ -33,44 +28,47 @@ export type CurrentUserState = {
   isPending: boolean;
 };
 
+function sessionToUser(session: KingdomSession | null): AppUser | null {
+  if (!session) return null;
+  return {
+    id: kingdomUserId(session),
+    displayName: session.name,
+    primaryEmail: null,
+    profileImageUrl: null,
+    provider: session.prov || null,
+    isDevFallback: false,
+  };
+}
+
 /**
- * Current user + loading state. Same behavior in live preview and when deployed:
- *   - Auth enabled (default) -> the real signed-in user; `user` is `null` while
- *                            the session resolves (`isPending: true`) and when
- *                            signed out (`isPending: false`). Session comes from
- *                            Better Auth `useSession()` → `/api/auth/get-session`
- *                            (cookie when deployed; bearer in live preview).
- *   - Auth disabled (`VITE_AUTH_ENABLED=false`) -> `DEV_USER`, never pending.
+ * Current kingdom member + loading state.
  *
- * Protect a route by waiting out `isPending` before acting on `user` —
- * redirecting on `user: null` alone bounces signed-in visitors to sign-in on
- * every hard reload:
- *
- *   import { RedirectToSignIn } from "@/lib/auth/gates";
- *   const { user, isPending } = useCurrentUserState();
- *   if (isPending) return null;              // still resolving — don't redirect yet
- *   if (!user) return <RedirectToSignIn />;  // definitely signed out
- *
- * `authEnabled` is a module-level constant fixed at load, so the guarded hook
- * call keeps a stable hook order across every render of a given component.
+ * Sign-in is the One Mission hub handoff. There is no Better Auth / grok.me
+ * session on this app. `user` is `null` while the handoff hash is being
+ * verified and when nobody is signed in.
  */
 export function useCurrentUserState(): CurrentUserState {
-  if (!authEnabled) return { user: DEV_USER, isPending: false };
-  // eslint-disable-next-line react-hooks/rules-of-hooks -- authEnabled is constant for the app's lifetime
-  const { data, isPending } = authClient.useSession();
-  const user = data?.user;
-  return {
-    user: user
-      ? {
-          id: user.id,
-          displayName: user.name ?? null,
-          primaryEmail: user.email ?? null,
-          profileImageUrl: user.image ?? null,
-          isDevFallback: false,
-        }
-      : null,
-    isPending,
-  };
+  const [user, setUser] = useState<AppUser | null>(null);
+  const [isPending, setIsPending] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    const sync = () => {
+      if (cancelled) return;
+      setUser(sessionToUser(readKingdomSession()));
+      setIsPending(false);
+    };
+    void consumeKingdomHandoff().then(sync, sync);
+    window.addEventListener(KINGDOM_AUTH_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(KINGDOM_AUTH_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
+
+  return { user, isPending };
 }
 
 /**

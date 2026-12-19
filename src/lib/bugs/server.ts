@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getSql, usesMemoryBugStore } from "@/lib/db";
-import { getSessionUser } from "@/lib/auth/verify.server";
+import { sanitizeKingdomName } from "@/lib/auth/kingdom";
 import { createBugReport, normalizeSubmitBody } from "./create";
 import {
   memoryGetBug,
@@ -98,6 +98,11 @@ export type SubmitBugInput = {
   actual?: string;
   reporterName?: string;
   reporterEmail?: string;
+  isMember?: boolean;
+  userId?: string;
+  kingdomName?: string;
+  kingdomProv?: string;
+  kingdomSub?: string;
   pageUrl?: string;
   pageTitle?: string;
   userAgent?: string;
@@ -111,26 +116,35 @@ export type SubmitBugInput = {
 
 export const submitBug = createServerFn({ method: "POST" })
   .validator((data: SubmitBugInput) => {
-    return normalizeSubmitBody(data as unknown as Record<string, unknown>);
+    const normalized = normalizeSubmitBody(
+      data as unknown as Record<string, unknown>,
+    );
+    return {
+      ...normalized,
+      kingdomName: data.kingdomName,
+      kingdomProv: data.kingdomProv,
+      kingdomSub: data.kingdomSub,
+    };
   })
   .handler(async ({ data }) => {
-    let session: { id: string; email: string | null } | null = null;
-    try {
-      session = await getSessionUser();
-    } catch {
-      session = null;
-    }
-    const isMember = Boolean(session?.id) || Boolean(data.isMember);
-    const userId = session?.id ?? data.userId ?? null;
+    const kingdomName = sanitizeKingdomName(
+      data.kingdomName || (data.isMember ? data.reporterName : "") || "",
+    );
+    const isMember = Boolean(kingdomName) || Boolean(data.isMember);
+    const userId =
+      (data.kingdomSub && String(data.kingdomSub).slice(0, 200)) ||
+      data.userId ||
+      null;
     const reporterName =
+      kingdomName ||
       data.reporterName ||
-      (isMember ? session?.email?.split("@")[0] || "Member" : "Guest");
-    const reporterEmail = data.reporterEmail || session?.email || null;
+      (isMember ? "Member" : "Guest");
+    const reporterEmail = data.reporterEmail || null;
 
     return createBugReport({
       ...data,
       isMember,
-      userId,
+      userId: isMember ? userId : (data.userId ?? null),
       reporterName,
       reporterEmail,
     });

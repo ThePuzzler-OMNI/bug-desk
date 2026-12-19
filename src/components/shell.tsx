@@ -1,7 +1,8 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Bug, LayoutDashboard, Menu, PenLine, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { SignedIn, SignedOut, UserButton } from "@/lib/auth/gates";
+import { kingdomSignInUrl } from "@/lib/auth/kingdom";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
@@ -17,8 +18,14 @@ const CMD_CNTR =
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const search = useRouterState({ select: (s) => s.location.searchStr });
   const { isPending } = useCurrentUserState();
   const [open, setOpen] = useState(false);
+  const [signInHref, setSignInHref] = useState("/login");
+
+  useEffect(() => {
+    setSignInHref(kingdomSignInUrl());
+  }, [pathname, search]);
 
   return (
     <div className="min-h-dvh flex flex-col">
@@ -69,11 +76,15 @@ export function Shell({ children }: { children: React.ReactNode }) {
             ) : (
               <>
                 <SignedOut>
-                  <Link to="/login">
-                    <Button variant="outline" size="sm">
-                      Sign in
-                    </Button>
-                  </Link>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      window.location.href = signInHref;
+                    }}
+                  >
+                    Sign in
+                  </Button>
                 </SignedOut>
                 <SignedIn>
                   <UserButton />

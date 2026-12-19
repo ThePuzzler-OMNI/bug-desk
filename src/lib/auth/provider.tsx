@@ -1,15 +1,15 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
+import { consumeKingdomHandoff } from "./kingdom";
 
 /**
- * App-wide client provider mounted once near the root (in `src/routes/__root.tsx`):
+ * App-wide client provider mounted once near the root (in `src/routes/__root.tsx`).
  *
- *   <AuthProvider><Outlet /></AuthProvider>
- *
- * Better Auth's React client (`@/lib/auth/client`) needs NO context provider —
- * its `useSession()` works standalone — so this is a passthrough today. It's
- * kept as the single, stable mount point for any future client-side providers
- * (e.g. a toast or theme provider) without churning the root shell.
+ * Consumes a kingdom hub handoff hash on first load so every page can show the
+ * signed-in member after returning from One Mission.
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
+  useEffect(() => {
+    void consumeKingdomHandoff();
+  }, []);
   return <>{children}</>;
 }
