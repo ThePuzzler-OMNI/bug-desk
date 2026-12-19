@@ -21,7 +21,7 @@ Multi-site context-rich bug reporting for **members and guests**, with a single 
 
 ## Stack
 
-React 19 · TanStack Start · Vite · Tailwind v4 · Better Auth · Postgres / PGLite
+React 19 · TanStack Start · Vite · Tailwind v4 · One Mission kingdom hub sign-in · Postgres / PGLite
 
 ## Develop
 
@@ -38,10 +38,9 @@ npm run build   # emits .vercel/output (nitro vercel preset)
 
 Import this repo in Vercel. Set `DATABASE_URL` (Neon) for durable production storage.
 
-Optional auth env (platform injects for Grok apps):
+Sign-in uses the One Mission kingdom hub handoff. No `auth.grok.me` or Better Auth env vars are required.
 
-- `GROK_AUTH_CLIENT_ID` / `GROK_AUTH_CLIENT_SECRET`
-- `BETTER_AUTH_SECRET` / `BETTER_AUTH_URL`
+Hub return hosts must include `bug-desk.vercel.app` (built-in allowlist or `KINGDOM_HANDOFF_EXTRA_HOSTS` on the hub).
 
 ## Routes
 
@@ -50,7 +49,7 @@ Optional auth env (platform injects for Grok apps):
 | `/` | Overview |
 | `/report` | File a report |
 | `/admin` | Steward dashboard |
-| `/login` | Sign in (Google / X) |
+| `/login` | Sign in with the One Mission kingdom hub |
 
 ## License
 
@@ -63,7 +62,7 @@ Private / One Mission · Intek Inc.
 3. Framework: leave default (Vite / nitro build already configured)  
 4. Env (recommended for production durability):  
    - `DATABASE_URL` = Neon Postgres connection string  
-   - optional: `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, Grok auth client vars  
+   - no Grok / Better Auth vars required for sign-in  
 5. **Deploy** → domain will be `bug-desk.vercel.app` (or custom)  
 6. Point custom host if desired (e.g. `bugs.onemissionnetworkandinstitute.org`)
 
@@ -75,6 +74,6 @@ Without `DATABASE_URL` the app still runs (embedded PGLite per instance — fine
 |--------|-----|
 | File report | `/report` |
 | Steward dashboard | `/admin` |
-| Sign in (member tag) | `/login` |
+| Sign in (kingdom member tag) | `/login` or the nav **Sign in** control |
 
 Wire the green sitewide **Bug / idea** button to `/report?site=onemission` (or host this app under that path) when you cut over from FormSubmit.

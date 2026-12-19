@@ -117,9 +117,16 @@ export function normalizeSubmitBody(raw: Record<string, unknown>): CreateBugInpu
     steps: String(raw.steps ?? "").trim().slice(0, 4000) || null,
     expected: String(raw.expected ?? "").trim().slice(0, 2000) || null,
     actual: String(raw.actual ?? "").trim().slice(0, 2000) || null,
-    isMember: Boolean(raw.isMember ?? raw.member),
-    userId: raw.userId ? String(raw.userId).slice(0, 200) : null,
-    reporterName: String(raw.reporterName ?? "").trim().slice(0, 120) || null,
+    isMember: Boolean(raw.isMember ?? raw.member ?? raw.kingdomName),
+    userId: raw.kingdomSub
+      ? String(raw.kingdomSub).slice(0, 200)
+      : raw.userId
+        ? String(raw.userId).slice(0, 200)
+        : null,
+    reporterName:
+      String(raw.kingdomName ?? raw.reporterName ?? "")
+        .trim()
+        .slice(0, 120) || null,
     reporterEmail: String(raw.reporterEmail ?? "").trim().slice(0, 200) || null,
     pageUrl: String(raw.pageUrl ?? "").trim().slice(0, 2000) || null,
     pageTitle: String(raw.pageTitle ?? "").trim().slice(0, 500) || null,
